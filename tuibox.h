@@ -501,9 +501,12 @@ int ui_add(
   b->data1 = data1;
   b->data2 = data2;
 
+  /* keep the cache MAXCACHESIZE: draw callbacks write up to that much on
+   * any redraw, and ui_draw copies the render back into the cache — a
+   * shrunken cache heap-overflows the moment content grows (observed as
+   * SIGTRAP from malloc integrity checks, c-ipfs #43). */
   b->cache = malloc(MAXCACHESIZE);
   draw(b, b->cache);
-  b->cache = realloc(b->cache, strlen(b->cache) * 2);
 
   vec_push(&(u->b), b);
 
@@ -543,7 +546,7 @@ void ui_draw_one(ui_box_t *tmp, int flush, ui_t *u){
 
   if(tmp->screen != u->screen) return;
   
-  buf = calloc(1, strlen(tmp->cache) * 2);
+  buf = calloc(1, MAXCACHESIZE);
   if(u->force ||
      tmp->watch == NULL ||
      *(tmp->watch) != tmp->last
